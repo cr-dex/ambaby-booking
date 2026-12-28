@@ -259,7 +259,7 @@ document.getElementById("go").onclick = function(){
   var rec = {client_id:uid(), name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()};
   try{ localStorage.setItem("ambaby_booking", JSON.stringify({name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()})); }catch(e){}
   saveBooking(rec);
-  var NS = "ambabymath2";
+  var NS = "ambabymath3";
   var hits = [fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/bookings").catch(function(){})];
   if(picked.lesson) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/lessons").catch(function(){}));
   if(picked.handout) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/handouts").catch(function(){}));
@@ -293,7 +293,7 @@ function reset(){
 render();
 flushPending();
 
-fetch("https://abacus.jasoncameron.dev/get/ambabymath2/bookings").then(function(r){return r.json();}).then(function(j){
+fetch("https://abacus.jasoncameron.dev/get/ambabymath3/bookings").then(function(r){return r.json();}).then(function(j){
   if(j && j.value) document.getElementById("liveCount").textContent = "حجزوا قبل كدا: " + j.value;
 }).catch(function(){});
 
