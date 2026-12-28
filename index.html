@@ -235,9 +235,21 @@ function dropQueued(cid){
   try{ localStorage.setItem("ambaby_pending", JSON.stringify(q)); }catch(e){}
 }
 function saveBooking(rec){
-  if(!window.REG || !REG.ready()) return Promise.resolve();
+  if(!window.REG || !REG.ready()) return Promise.resolve({ok:false});
   queueRec(rec);
-  return REG.save(rec).then(function(r){ if(r.ok) dropQueued(rec.client_id); });
+  return REG.save(rec).then(function(r){ if(r.ok) dropQueued(rec.client_id); return r; })
+    .catch(function(){ return {ok:false}; });
+}
+/* العدد بييجي من سجل الأسماء نفسه — نفس الرقم اللي في صفحة الأسماء */
+function countFromRegister(rec, saved){
+  if(!window.REG || !REG.ready()) return Promise.resolve(0);
+  return REG.list().then(function(r){
+    if(!r.ok) return saved ? 1 : 0;
+    var n = r.rows.length;
+    var found = r.rows.some(function(x){ return String(x.at) === String(rec.at); });
+    if(saved && !found) n += 1;
+    return n;
+  }).catch(function(){ return saved ? 1 : 0; });
 }
 function flushPending(){
   if(!window.REG || !REG.ready()) return;
@@ -258,15 +270,10 @@ document.getElementById("go").onclick = function(){
   btn.disabled = true; btn.textContent = "بيتحفظ...";
   var rec = {client_id:uid(), name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()};
   try{ localStorage.setItem("ambaby_booking", JSON.stringify({name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()})); }catch(e){}
-  saveBooking(rec);
-  var NS = "ambabymath4";
-  var hits = [fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/bookings").catch(function(){})];
-  if(picked.lesson) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/lessons").catch(function(){}));
-  if(picked.handout) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/handouts").catch(function(){}));
-  Promise.all(hits).then(function(res){
-    return fetch("https://abacus.jasoncameron.dev/get/"+NS+"/bookings").then(function(r){return r.json();}).then(function(j){ return j.value; }).catch(function(){ return null; });
+  saveBooking(rec).then(function(res){
+    return countFromRegister(rec, !!(res && res.ok));
   }).then(function(n){
-    showDone(name, n);
+    showDone(name, n || null);
   }).catch(function(){ showDone(name, null); });
 };
 function showDone(name, n){
@@ -293,9 +300,11 @@ function reset(){
 render();
 flushPending();
 
-fetch("https://abacus.jasoncameron.dev/get/ambabymath4/bookings").then(function(r){return r.json();}).then(function(j){
-  if(j && j.value) document.getElementById("liveCount").textContent = "حجزوا قبل كدا: " + j.value;
-}).catch(function(){});
+if(window.REG && REG.ready()){
+  REG.list().then(function(r){
+    if(r.ok && r.rows.length) document.getElementById("liveCount").textContent = "حجزوا قبل كدا: " + r.rows.length;
+  }).catch(function(){});
+}
 
 (function(){
   var saved = null;
