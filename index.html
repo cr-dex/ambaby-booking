@@ -86,6 +86,10 @@ button.go:disabled{background:#E7DDCB;color:#9a8f7d;box-shadow:none;border-color
 footer{text-align:center;font-size:11px;color:var(--ink2);margin:16px 0 8px}
 .done{text-align:center;padding:20px 8px}
 .big{font-size:42px}
+.donename{font-size:26px;font-weight:900;color:var(--orange-d);margin:6px 0 2px;line-height:1.4}
+.dot{display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid var(--ink);vertical-align:-2px}
+.dot.y{background:#F5C518}
+.dot.g{background:#2E7D4F}
 .chip{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;margin:4px;background:#fff}
 .chip.y{background:#FFEFD9;border-color:var(--orange-d);color:var(--orange-d);font-weight:700}
 .chip.b{background:#E6F4F7;border-color:var(--teal);color:var(--teal);font-weight:700}
@@ -114,7 +118,7 @@ footer{text-align:center;font-size:11px;color:var(--ink2);margin:16px 0 8px}
 
   <div id="prevCard" class="card alt" style="display:none">
     <div class="done">
-      <div class="big">👍</div>
+      <div class="big"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="2" width="50" height="50" rx="14" fill="#F6EAD3" stroke="#26221C" stroke-width="2.5"/><path d="M19 25l7 7 14-15" fill="none" stroke="#2E7D4F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <h2 style="margin:8px 0">انت حجزت قبل كدا</h2>
       <div id="prevMsg" style="color:var(--ink2);font-size:14px"></div>
       <div id="prevChips" style="margin:12px 0"></div>
@@ -132,7 +136,7 @@ footer{text-align:center;font-size:11px;color:var(--ink2);margin:16px 0 8px}
     </div>
     <div class="opt" id="optH">
       <div><div class="t">الملزمة</div><div class="s">ملزمة الشرح — بتيجي مع الحصة</div></div>
-      <div style="display:flex;align-items:center;gap:12px"><span class="p">15 ج</span><span class="r"></span></div>
+      <div style="display:flex;align-items:center;gap:12px"><span class="p">25 ج</span><span class="r"></span></div>
     </div>
     <div class="note" id="note" style="display:none">الملزمة لوحدها مش متاحة — بتحجز حصة ومعاها الملزمة.</div>
     <div class="total"><span>الإجمالي</span><b id="tot">0 ج</b></div>
@@ -143,8 +147,10 @@ footer{text-align:center;font-size:11px;color:var(--ink2);margin:16px 0 8px}
 
   <div id="doneCard" class="card alt" style="display:none">
     <div class="done">
-      <div class="big">✅</div>
+      <div class="big"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="2" width="50" height="50" rx="14" fill="#3FA45B" stroke="#26221C" stroke-width="2.5"/><path d="M15 28l8 8 16-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <h2 style="margin:8px 0">تم الحجز</h2>
+      <div id="doneDot" style="margin-top:6px"></div>
+      <div class="donename" id="doneName"></div>
       <div id="doneMsg" style="color:var(--ink2);font-size:14px"></div>
       <div id="doneChips" style="margin:12px 0"></div>
       <div id="doneCount" style="color:var(--ink2);font-size:13px;margin-bottom:12px"></div>
@@ -163,10 +169,13 @@ footer{text-align:center;font-size:11px;color:var(--ink2);margin:16px 0 8px}
   <footer>01013364958 · mr $ ayman ambaby · Ambaby math</footer>
 </div>
 
+<script src="config.js"></script>
+<script src="booking-api.js"></script>
 <script>
-var DEADLINE = new Date("2026-12-28T22:00:00+02:00").getTime();
+var CFG = window.AMBABY || {};
+var DEADLINE = new Date(CFG.DEADLINE || "2026-12-28T22:00:00+02:00").getTime();
 var TOPIC = "crmath-7h2v9q-booking";
-var P_LESSON = 75, P_HANDOUT = 15;
+var P_LESSON = CFG.P_LESSON || 75, P_HANDOUT = CFG.P_HANDOUT || 25;
 var picked = {lesson:false, handout:false};
 
 function total(){ return (picked.lesson?P_LESSON:0)+(picked.handout?P_HANDOUT:0); }
@@ -210,19 +219,51 @@ function closeIt(){
 timer = setInterval(tick, 1000); tick();
 if(Date.now() >= DEADLINE){ closeIt(); }
 
+function uid(){
+  return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+function queueRec(rec){
+  var q = [];
+  try{ q = JSON.parse(localStorage.getItem("ambaby_pending")||"[]"); }catch(e){}
+  q.push(rec);
+  try{ localStorage.setItem("ambaby_pending", JSON.stringify(q.slice(-50))); }catch(e){}
+}
+function dropQueued(cid){
+  var q = [];
+  try{ q = JSON.parse(localStorage.getItem("ambaby_pending")||"[]"); }catch(e){}
+  q = q.filter(function(x){ return x.client_id !== cid; });
+  try{ localStorage.setItem("ambaby_pending", JSON.stringify(q)); }catch(e){}
+}
+function saveBooking(rec){
+  if(!window.REG || !REG.ready()) return Promise.resolve();
+  queueRec(rec);
+  return REG.save(rec).then(function(r){ if(r.ok) dropQueued(rec.client_id); });
+}
+function flushPending(){
+  if(!window.REG || !REG.ready()) return;
+  var q = [];
+  try{ q = JSON.parse(localStorage.getItem("ambaby_pending")||"[]"); }catch(e){}
+  if(!q.length) return;
+  q.reduce(function(p, rec){
+    return p.then(function(){
+      return REG.save(rec).then(function(r){ if(r.ok) dropQueued(rec.client_id); });
+    });
+  }, Promise.resolve());
+}
+
 document.getElementById("go").onclick = function(){
-  var btn = this, name = document.getElementById("name").value.trim();
+  var btn = this, name = document.getElementById("name").value.trim().replace(/\s+/g," ");
   if(!name || !picked.lesson) return;
   if(Date.now() >= DEADLINE){ closeIt(); return; }
   btn.disabled = true; btn.textContent = "بيتحفظ...";
-  var rec = {name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()};
-  try{ localStorage.setItem("ambaby_booking", JSON.stringify(rec)); }catch(e){}
+  var rec = {client_id:uid(), name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()};
+  try{ localStorage.setItem("ambaby_booking", JSON.stringify({name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()})); }catch(e){}
+  saveBooking(rec);
   var NS = "ambabymathfinal";
   var hits = [fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/bookings").catch(function(){})];
   if(picked.lesson) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/lessons").catch(function(){}));
   if(picked.handout) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/handouts").catch(function(){}));
   Promise.all(hits).then(function(res){
-    var n = "";
     return fetch("https://abacus.jasoncameron.dev/get/"+NS+"/bookings").then(function(r){return r.json();}).then(function(j){ return j.value; }).catch(function(){ return null; });
   }).then(function(n){
     showDone(name, n);
@@ -231,10 +272,12 @@ document.getElementById("go").onclick = function(){
 function showDone(name, n){
   document.getElementById("formCard").style.display = "none";
   document.getElementById("doneCard").style.display = "block";
-  document.getElementById("doneMsg").textContent = "يا " + name + "، حجزك اتسجل.";
+  document.getElementById("doneDot").innerHTML = '<span class="dot ' + (picked.handout ? "g" : "y") + '"></span>';
+  document.getElementById("doneName").textContent = name;
+  document.getElementById("doneMsg").textContent = "حجزك اتسجل باسمك فوق — لو الاسم غلط اكتبه تاني.";
   var chips = "";
   if(picked.lesson) chips += '<span class="chip b">حصة · 75 ج</span>';
-  if(picked.handout) chips += '<span class="chip y">الملزمة · 15 ج</span>';
+  if(picked.handout) chips += '<span class="chip y">الملزمة · 25 ج</span>';
   document.getElementById("doneChips").innerHTML = chips;
   if(n) document.getElementById("doneCount").textContent = "عدد الحجوزات لحد دلوقتي: " + n;
 }
@@ -248,6 +291,7 @@ function reset(){
   render();
 }
 render();
+flushPending();
 
 fetch("https://abacus.jasoncameron.dev/get/ambabymathfinal/bookings").then(function(r){return r.json();}).then(function(j){
   if(j && j.value) document.getElementById("liveCount").textContent = "حجزوا قبل كدا: " + j.value;
@@ -262,7 +306,7 @@ fetch("https://abacus.jasoncameron.dev/get/ambabymathfinal/bookings").then(funct
     document.getElementById("prevMsg").textContent = "يا " + saved.name + "، حجزك متسجل بالفعل.";
     var c = "";
     if(saved.lesson) c += '<span class="chip b">حصة · 75 ج</span>';
-    if(saved.handout) c += '<span class="chip y">الملزمة · 15 ج</span>';
+    if(saved.handout) c += '<span class="chip y">الملزمة · 25 ج</span>';
     document.getElementById("prevChips").innerHTML = c;
   }
 })();
