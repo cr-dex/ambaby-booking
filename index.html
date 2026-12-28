@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambaby math — حجز الحصة والملزمة</title>
+<style>
+*{-webkit-tap-highlight-color:transparent}
+button,a,.opt,input{-webkit-appearance:none;-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:2.5px solid var(--orange-d, #B95F12);outline-offset:2px}
+:root{
+  --paper:#FBF3E4; --paper2:#F6EAD3; --ink:#26221C; --ink2:#5d5347;
+  --orange:#E07B26; --orange-d:#B95F12; --teal:#10505C; --gold:#D9B26A; --red:#C0392B;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  background:
+    repeating-linear-gradient(0deg, rgba(38,34,28,.035) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(38,34,28,.035) 0 1px, transparent 1px 26px),
+    radial-gradient(900px 500px at 50% -10%, #FFF8EA 0%, var(--paper) 55%, #F3E4CB 100%);
+  min-height:100vh;display:flex;justify-content:center;padding:16px;
+}
+.wrap{width:100%;max-width:470px}
+header{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:16px;text-align:center}
+.logo{display:flex;align-items:center;gap:10px}
+.logo img{width:46px;height:auto;filter:drop-shadow(0 2px 0 rgba(38,34,28,.12))}
+.brandname{font-size:20px;font-weight:900;letter-spacing:.3px}
+.brandname span{color:var(--orange)}
+.who{font-size:11px;color:var(--ink2);line-height:1.5;text-align:center}
+.card{
+  background:#FFFBF2;border:2.5px solid var(--ink);
+  border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+  padding:16px;margin-bottom:16px;
+  box-shadow:4px 4px 0 rgba(38,34,28,.10);
+  transform:rotate(-.35deg);
+}
+.card.alt{transform:rotate(.35deg);border-radius:15px 225px 15px 255px/255px 15px 225px 15px}
+.timerhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink2)}
+.pill{background:#EAF7EE;border:1.5px solid #2E7D4F;color:#1E6B41;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700}
+.timer{display:flex;gap:8px;margin-top:10px}
+.tbox{
+  flex:1;background:var(--paper2);border:2px solid var(--ink);
+  border-radius:120px 10px 120px 10px/10px 120px 10px 120px;
+  padding:8px 4px;text-align:center;
+}
+.tbox b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.tbox span{font-size:10px;color:var(--ink2)}
+.hint{font-size:12px;color:var(--ink2);text-align:center;margin-top:10px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+input[type=text]{
+  width:100%;background:#fff;border:2.5px solid var(--ink);
+  border-radius:14px 60px 14px 60px/60px 14px 60px 14px;
+  padding:13px;color:var(--ink);font-size:16px;outline:none;font-family:inherit;
+}
+input[type=text]:focus{border-color:var(--orange);box-shadow:3px 3px 0 rgba(224,123,38,.25)}
+.opt{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;
+  background:#fff;border:2.5px solid var(--ink);padding:13px;margin-bottom:12px;user-select:none;
+  border-radius:16px 90px 16px 90px/90px 16px 90px 16px;
+  box-shadow:3px 3px 0 rgba(38,34,28,.08);transition:transform .08s,box-shadow .08s;
+}
+.opt:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(38,34,28,.08)}
+.opt .t{font-weight:900;font-size:16px}
+.opt .s{font-size:11px;color:var(--ink2);margin-top:2px}
+.opt .p{font-weight:900;color:var(--orange-d);white-space:nowrap}
+.opt .r{width:22px;height:22px;border:2.5px solid var(--ink);border-radius:50% 45% 55% 48%;flex:0 0 22px}
+.opt.on{background:#FFEFD9;border-color:var(--orange-d)}
+.opt.on .r{background:var(--orange);border-color:var(--orange-d);position:relative}
+.opt.on .r:after{content:"";position:absolute;left:5px;top:1px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(40deg)}
+.opt.locked{opacity:.85}
+.total{
+  display:flex;justify-content:space-between;align-items:center;background:var(--paper2);
+  border:2px dashed var(--ink);border-radius:12px;padding:12px;margin:4px 0 14px;
+}
+.total b{font-size:26px;color:var(--orange-d);font-variant-numeric:tabular-nums}
+button.go{
+  width:100%;border:2.5px solid var(--ink);background:var(--orange);color:#fff;
+  border-radius:20px 80px 20px 80px/80px 20px 80px 20px;
+  padding:15px;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;
+}
+button.go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+button.go:disabled{background:#E7DDCB;color:#9a8f7d;box-shadow:none;border-color:#bdb2a0;cursor:not-allowed}
+footer{text-align:center;font-size:11px;color:var(--ink2);margin:16px 0 8px}
+.done{text-align:center;padding:20px 8px}
+.big{font-size:42px}
+.chip{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;margin:4px;background:#fff}
+.chip.y{background:#FFEFD9;border-color:var(--orange-d);color:var(--orange-d);font-weight:700}
+.chip.b{background:#E6F4F7;border-color:var(--teal);color:var(--teal);font-weight:700}
+.err{color:var(--red);font-size:13px;margin-top:8px;text-align:center}
+.note{font-size:11px;color:var(--orange-d);margin-top:-4px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><img src="logo-a.png" alt="Ambaby math"><div class="brandname">Ambaby <span>math</span></div></div>
+    <div class="who">mr $ ayman ambaby<br>01013364958</div>
+  </header>
+
+  <div class="card">
+    <div class="timerhead"><span>باقي على قفل الحجز</span><span class="pill" id="open">مفتوح</span></div>
+    <div class="timer">
+      <div class="tbox"><b id="d">0</b><span>يوم</span></div>
+      <div class="tbox"><b id="h">0</b><span>ساعة</span></div>
+      <div class="tbox"><b id="m">0</b><span>دقيقة</span></div>
+      <div class="tbox"><b id="s">0</b><span>ثانية</span></div>
+    </div>
+    <div class="hint">آخر ميعاد 28 ديسمبر الساعة 10 بالليل</div>
+    <div class="hint" id="liveCount" style="margin-top:6px;font-weight:700;color:var(--orange-d)"></div>
+  </div>
+
+  <div id="prevCard" class="card alt" style="display:none">
+    <div class="done">
+      <div class="big">👍</div>
+      <h2 style="margin:8px 0">انت حجزت قبل كدا</h2>
+      <div id="prevMsg" style="color:var(--ink2);font-size:14px"></div>
+      <div id="prevChips" style="margin:12px 0"></div>
+      <button class="go" onclick="reset()" style="background:#fff;color:#26221C">احجز لطالب تاني</button>
+    </div>
+  </div>
+
+  <div id="formCard" class="card alt">
+    <label for="name">اسم الطالب</label>
+    <input id="name" type="text" placeholder="اكتب اسم الطالب" autocomplete="off">
+    <div style="margin:16px 0 10px;font-size:14px;font-weight:700">هتحجز إيه؟</div>
+    <div class="opt" id="optL">
+      <div><div class="t">حصة</div><div class="s">حضور الحصة</div></div>
+      <div style="display:flex;align-items:center;gap:12px"><span class="p">75 ج</span><span class="r"></span></div>
+    </div>
+    <div class="opt" id="optH">
+      <div><div class="t">الملزمة</div><div class="s">ملزمة الشرح — بتيجي مع الحصة</div></div>
+      <div style="display:flex;align-items:center;gap:12px"><span class="p">15 ج</span><span class="r"></span></div>
+    </div>
+    <div class="note" id="note" style="display:none">الملزمة لوحدها مش متاحة — بتحجز حصة ومعاها الملزمة.</div>
+    <div class="total"><span>الإجمالي</span><b id="tot">0 ج</b></div>
+    <button class="go" id="go" disabled>أكد الحجز</button>
+    <div class="hint">مفيش دفع أونلاين — الحجز بس عشان نعرف عدد الملازم.</div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div id="doneCard" class="card alt" style="display:none">
+    <div class="done">
+      <div class="big">✅</div>
+      <h2 style="margin:8px 0">تم الحجز</h2>
+      <div id="doneMsg" style="color:var(--ink2);font-size:14px"></div>
+      <div id="doneChips" style="margin:12px 0"></div>
+      <div id="doneCount" style="color:var(--ink2);font-size:13px;margin-bottom:12px"></div>
+      <button class="go" onclick="reset()" style="background:#fff;color:#26221C">احجز لطالب تاني</button>
+    </div>
+  </div>
+
+  <div id="closedCard" class="card alt" style="display:none">
+    <div class="done">
+      <div class="big">⌛</div>
+      <h2 style="margin:8px 0">خلص وقت الحجز</h2>
+      <div style="color:var(--ink2);font-size:14px">الحجز قفل يوم 28 ديسمبر الساعة 10 بالليل.<br>لو محتاج تحجز، كلّم مستر أيمن على <b style="color:var(--orange-d)">01013364958</b></div>
+    </div>
+  </div>
+
+  <footer>01013364958 · mr $ ayman ambaby · Ambaby math</footer>
+</div>
+
+<script>
+var DEADLINE = new Date("2026-12-28T22:00:00+02:00").getTime();
+var TOPIC = "crmath-7h2v9q-booking";
+var P_LESSON = 75, P_HANDOUT = 15;
+var picked = {lesson:false, handout:false};
+
+function total(){ return (picked.lesson?P_LESSON:0)+(picked.handout?P_HANDOUT:0); }
+function render(){
+  document.getElementById("optL").classList.toggle("on", picked.lesson);
+  document.getElementById("optH").classList.toggle("on", picked.handout);
+  document.getElementById("note").style.display = (picked.handout && !picked.lesson) ? "block" : "none";
+  document.getElementById("tot").textContent = total() + " ج";
+  var n = document.getElementById("name").value.trim();
+  document.getElementById("go").disabled = !(n && picked.lesson);
+}
+document.getElementById("optL").onclick = function(){
+  picked.lesson = !picked.lesson;
+  if(!picked.lesson) picked.handout = false;
+  render();
+};
+document.getElementById("optH").onclick = function(){
+  if(!picked.lesson){ picked.lesson = true; picked.handout = true; }
+  else { picked.handout = !picked.handout; }
+  render();
+};
+document.getElementById("name").oninput = render;
+
+function tick(){
+  var left = DEADLINE - Date.now();
+  if(left <= 0){ closeIt(); return; }
+  var s = Math.floor(left/1000);
+  document.getElementById("d").textContent = Math.floor(s/86400);
+  document.getElementById("h").textContent = Math.floor(s%86400/3600);
+  document.getElementById("m").textContent = Math.floor(s%3600/60);
+  document.getElementById("s").textContent = s%60;
+}
+var timer;
+function closeIt(){
+  document.getElementById("formCard").style.display = "none";
+  document.getElementById("closedCard").style.display = "block";
+  var o = document.getElementById("open");
+  if(o){ o.textContent = "مقفول"; o.style.background="#FBE7E4"; o.style.borderColor="#C0392B"; o.style.color="#A93226"; }
+  if(timer) clearInterval(timer);
+}
+timer = setInterval(tick, 1000); tick();
+if(Date.now() >= DEADLINE){ closeIt(); }
+
+document.getElementById("go").onclick = function(){
+  var btn = this, name = document.getElementById("name").value.trim();
+  if(!name || !picked.lesson) return;
+  if(Date.now() >= DEADLINE){ closeIt(); return; }
+  btn.disabled = true; btn.textContent = "بيتحفظ...";
+  var rec = {name:name, lesson:picked.lesson, handout:picked.handout, total:total(), at:new Date().toISOString()};
+  try{ localStorage.setItem("ambaby_booking", JSON.stringify(rec)); }catch(e){}
+  var NS = "ambabymathfinal";
+  var hits = [fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/bookings").catch(function(){})];
+  if(picked.lesson) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/lessons").catch(function(){}));
+  if(picked.handout) hits.push(fetch("https://abacus.jasoncameron.dev/hit/"+NS+"/handouts").catch(function(){}));
+  Promise.all(hits).then(function(res){
+    var n = "";
+    return fetch("https://abacus.jasoncameron.dev/get/"+NS+"/bookings").then(function(r){return r.json();}).then(function(j){ return j.value; }).catch(function(){ return null; });
+  }).then(function(n){
+    showDone(name, n);
+  }).catch(function(){ showDone(name, null); });
+};
+function showDone(name, n){
+  document.getElementById("formCard").style.display = "none";
+  document.getElementById("doneCard").style.display = "block";
+  document.getElementById("doneMsg").textContent = "يا " + name + "، حجزك اتسجل.";
+  var chips = "";
+  if(picked.lesson) chips += '<span class="chip b">حصة · 75 ج</span>';
+  if(picked.handout) chips += '<span class="chip y">الملزمة · 15 ج</span>';
+  document.getElementById("doneChips").innerHTML = chips;
+  if(n) document.getElementById("doneCount").textContent = "عدد الحجوزات لحد دلوقتي: " + n;
+}
+function reset(){
+  try{ localStorage.removeItem("ambaby_booking"); }catch(e){}
+  document.getElementById("prevCard").style.display = "none";
+  picked = {lesson:false, handout:false};
+  document.getElementById("name").value = "";
+  document.getElementById("doneCard").style.display = "none";
+  document.getElementById("formCard").style.display = "block";
+  render();
+}
+render();
+
+fetch("https://abacus.jasoncameron.dev/get/ambabymathfinal/bookings").then(function(r){return r.json();}).then(function(j){
+  if(j && j.value) document.getElementById("liveCount").textContent = "حجزوا قبل كدا: " + j.value;
+}).catch(function(){});
+
+(function(){
+  var saved = null;
+  try{ saved = JSON.parse(localStorage.getItem("ambaby_booking")||"null"); }catch(e){}
+  if(saved && saved.name){
+    document.getElementById("formCard").style.display = "none";
+    document.getElementById("prevCard").style.display = "block";
+    document.getElementById("prevMsg").textContent = "يا " + saved.name + "، حجزك متسجل بالفعل.";
+    var c = "";
+    if(saved.lesson) c += '<span class="chip b">حصة · 75 ج</span>';
+    if(saved.handout) c += '<span class="chip y">الملزمة · 15 ج</span>';
+    document.getElementById("prevChips").innerHTML = c;
+  }
+})();
+</script>
+</body>
+</html>

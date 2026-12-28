@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عداد الحجوزات — Ambaby math</title>
+<style>
+*{-webkit-tap-highlight-color:transparent}
+button,a,.opt,input{-webkit-appearance:none;-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:2.5px solid var(--orange-d, #B95F12);outline-offset:2px}
+:root{--paper:#FBF3E4;--ink:#26221C;--ink2:#5d5347;--orange:#E07B26;--orange-d:#B95F12}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+background:repeating-linear-gradient(0deg,rgba(38,34,28,.035) 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,rgba(38,34,28,.035) 0 1px,transparent 1px 26px),radial-gradient(900px 500px at 50% -10%,#FFF8EA 0%,var(--paper) 55%,#F3E4CB 100%);
+min-height:100vh;display:flex;justify-content:center;padding:16px}
+.wrap{width:100%;max-width:480px}
+header{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:16px;text-align:center}
+.logo{display:flex;align-items:center;gap:9px}
+.logo img{width:40px;height:auto}
+.brandname{font-size:18px;font-weight:900}
+.brandname span{color:var(--orange)}
+.who{font-size:11px;color:var(--ink2);text-align:center}
+.card{background:#FFFBF2;border:2.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:16px;margin-bottom:14px;box-shadow:4px 4px 0 rgba(38,34,28,.10)}
+.stats{display:flex;gap:8px;margin-bottom:12px}
+.st{flex:1;background:#F6EAD3;border:2px solid var(--ink);border-radius:120px 10px 120px 10px/10px 120px 10px 120px;padding:12px;text-align:center}
+.st b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.st span{font-size:11px;color:var(--ink2)}
+.money{background:#FFEFD9;border:2.5px dashed var(--orange-d);border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center}
+.money b{font-size:26px;color:var(--orange-d)}
+button{width:100%;border:2.5px solid var(--ink);background:var(--orange);color:#fff;border-radius:16px 70px 16px 70px/70px 16px 70px 16px;padding:13px;font-size:16px;font-weight:900;font-family:inherit;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.hint{font-size:11px;color:var(--ink2);text-align:center;margin-top:10px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><img src="logo-a.png" alt="Ambaby math"><div class="brandname">Ambaby <span>math</span></div></div>
+    <div class="who">عداد الحجوزات · 01013364958</div>
+  </header>
+
+  <div class="card">
+    <div class="stats">
+      <div class="st"><b id="cLesson">0</b><span>حصة</span></div>
+      <div class="st"><b id="cHandout">0</b><span>ملزمة</span></div>
+      <div class="st"><b id="cBook">0</b><span>حجز</span></div>
+    </div>
+    <div class="money"><span>إجمالي الفلوس (ج)</span><b id="cMoney">0</b></div>
+  </div>
+
+  <div class="card">
+    <button onclick="load()">تحديث</button>
+    <div class="hint">العداد بيزيد مع كل حجز. لو عايز الأسماء كمان، محتاجين سيرفر — بنعمله على استضافتك.</div>
+  </div>
+</div>
+<script>
+var NS = "ambabymathfinal";
+function get(k){
+  return fetch("https://abacus.jasoncameron.dev/get/"+NS+"/"+k).then(function(r){return r.json();}).then(function(j){return (j&&j.value)||0;}).catch(function(){return 0;});
+}
+function load(){
+  Promise.all([get("bookings"),get("lessons"),get("handouts")]).then(function(v){
+    document.getElementById("cBook").textContent = v[0];
+    document.getElementById("cLesson").textContent = v[1];
+    document.getElementById("cHandout").textContent = v[2];
+    document.getElementById("cMoney").textContent = v[1]*75 + v[2]*15;
+  });
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
